@@ -10,7 +10,7 @@ import java.util.Objects;
 public class IdempotencyRecord {
 
     @Id
-    @Column(name = "key", length = 128)
+    @Column(name = "idempotency_key", length = 128)
     private String key;
 
     @Column(name = "request_hash", nullable = false, length = 64)

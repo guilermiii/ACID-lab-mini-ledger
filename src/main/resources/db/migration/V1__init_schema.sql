@@ -30,7 +30,7 @@ CREATE INDEX idx_ledger_entries_wallet_created ON ledger_entries (wallet_id, cre
 CREATE INDEX idx_ledger_entries_transaction ON ledger_entries (transaction_id);
 
 CREATE TABLE idempotency_keys (
-    key VARCHAR(128) PRIMARY KEY,
+    idempotency_key VARCHAR(128) PRIMARY KEY,
     request_hash VARCHAR(64) NOT NULL,
     response_body TEXT,
     status_code INT,
