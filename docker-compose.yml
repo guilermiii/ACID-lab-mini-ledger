@@ -12,9 +12,51 @@ services:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d mini_ledger"]
-      interval: 5s
-      timeout: 5s
+      interval: 3s
+      timeout: 3s
       retries: 5
+    networks:
+      - mini-ledger-net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mini-ledger-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mini_ledger
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgrespassword
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      PORT: 8080
+    ports:
+      - "8080:8080"
+    networks:
+      - mini-ledger-net
+
+  test:
+    build:
+      context: .
+      target: builder
+    container_name: mini-ledger-test-runner
+    command: mvn test -o
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mini_ledger
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgrespassword
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+    networks:
+      - mini-ledger-net
 
 volumes:
   postgres_data:
+
+networks:
+  mini-ledger-net:
+    driver: bridge

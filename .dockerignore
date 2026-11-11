@@ -1,0 +1,11 @@
+target/
+.git/
+.gitignore
+.agent/
+.idea/
+*.iml
+*.log
+mini_ledger_prd.md
+docker-compose.yml
+Dockerfile
+.dockerignore
