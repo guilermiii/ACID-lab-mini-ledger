@@ -1,7 +1,7 @@
 # ==========================================
 # Estágio 1: Build da aplicação e cache de testes
 # ==========================================
-FROM maven:3.9-eclipse-temurin-21-alpine AS builder
+FROM maven:3.9-eclipse-temurin-25-alpine AS builder
 WORKDIR /build
 
 # Cache de dependências do Maven
@@ -17,7 +17,7 @@ RUN mvn package -DskipTests
 # ==========================================
 # Estágio 2: Imagem final de runtime enxuta
 # ==========================================
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
 # Criação de usuário não-root para segurança

@@ -7,7 +7,7 @@
 **Motor transacional bancário de alta resiliência focado em partidas dobradas, prevenção absoluta de *double spending* e consistência estrita de dados sob concorrência massiva.**
 
 [![Java 25](https://img.shields.io/badge/Java-25-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/)
-[![Spring Boot 3.4](https://img.shields.io/badge/Spring%20Boot-3.4.2-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Spring Boot 4.1](https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![Tests Passing](https://img.shields.io/badge/Tests-28%2F28%20Passing-00f59b?style=for-the-badge&logo=junit5&logoColor=white)]()
@@ -246,7 +246,7 @@ mini-ledger/
 │           └── application.yml
 ├── docker-compose.yml               # Orquestração do app, postgres e test runner
 ├── Dockerfile                       # Multi-stage build (Maven Alpine + Temurin JRE Alpine)
-├── pom.xml                          # Dependências Maven (Java 25 / Spring Boot 3.4.2)
+├── pom.xml                          # Dependências Maven (Java 25 / Spring Boot 4.1.2)
 └── README.md
 ```
 
