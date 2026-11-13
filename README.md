@@ -8,9 +8,11 @@
 
 [![Java 25](https://img.shields.io/badge/Java-25-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Spring Boot 4.1](https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![React 18](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
-[![Tests Passing](https://img.shields.io/badge/Tests-28%2F28%20Passing-00f59b?style=for-the-badge&logo=junit5&logoColor=white)]()
+[![Tests Passing](https://img.shields.io/badge/Tests-30%2F30%20Passing-00f59b?style=for-the-badge&logo=junit5&logoColor=white)]()
 [![OpenAPI 3](https://img.shields.io/badge/Swagger-OpenAPI%203-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)](http://localhost:8080/swagger-ui.html)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
 
@@ -37,13 +39,14 @@ O projeto adota uma arquitetura em camadas limpa, desacoplada e de fácil manute
 
 ```mermaid
 flowchart TD
-    subgraph Client_Layer ["Clientes & Orquestração"]
+    subgraph Client_Layer ["Clientes, UI & Orquestração"]
+        WEB["Frontend React + Tailwind (Porta :3001)"]
         HTTP["Cliente HTTP / App / Gateway"]
         K8S["Kubernetes (Liveness & Readiness Probes)"]
         PROM["Prometheus Server (/actuator/prometheus)"]
     end
 
-    subgraph Controller_Layer ["Camada REST Controller & DTOs"]
+    subgraph Controller_Layer ["Camada REST Controller & DTOs (Porta :8080)"]
         WC["WalletController (/api/v1/wallets)"]
         TC["TransferController (/api/v1/transfers)"]
         SW["Swagger UI (/swagger-ui.html)"]
@@ -64,6 +67,8 @@ flowchart TD
         IR[("idempotency_keys")]
     end
 
+    WEB -->|Reverse Proxy /api/| WC
+    WEB -->|Reverse Proxy /api/| TC
     HTTP -->|Requests JSON| WC
     HTTP -->|Header: Idempotency-Key| TC
     K8S -->|Sondas de Saúde| WC
@@ -129,17 +134,44 @@ Todo o ecossistema é orquestrado via [docker-compose.yml](docker-compose.yml), 
 ### Pré-requisitos
 - [Docker](https://docs.docker.com/get-docker/) e [Docker Compose](https://docs.docker.com/compose/) instalados.
 
-### 1. Iniciar a Aplicação e o Banco de Dados
+### 1. Iniciar a Aplicação, Frontend e Banco de Dados
 ```bash
-docker compose up -d --build app
+docker compose up -d --build
 ```
-Aguarde a subida dos containers. A aplicação estará pronta e disponível na porta `8080`.
+Aguarde a subida dos containers:
+- **Frontend Web:** [http://localhost:3001](http://localhost:3001)
+- **Backend API:** [http://localhost:8080](http://localhost:8080)
+- **Swagger UI:** [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
 
 ### 2. Executar Todos os Testes Automatizados no Container
 ```bash
 docker compose run --rm test
 ```
-> Executa a suíte completa de **28 testes automatizados** (testes unitários com Mockito, slices de controller e testes de estresse de concorrência contra o container PostgreSQL).
+> Executa a suíte completa de **30 testes automatizados** (testes unitários com Mockito, slices de controller e testes de estresse de concorrência contra o container PostgreSQL).
+
+### 3. Executar o Script de Testes no Terminal (Smoke & Concorrência)
+```bash
+./test_api.sh
+```
+> Executa diretamente no terminal a suíte automatizada via `curl` e `jq` com validações coloridas: smoke test de todas as rotas e os testes de estresse do PRD (10 requisições simultâneas de double spending e 5 retentativas com a mesma chave).
+>
+> **Execuções modulares opcionais:**
+> ```bash
+> ./test_api.sh smoke            # Valida fluxo funcional básico
+> ./test_api.sh double-spending  # Valida concorrência massiva (Cenário 1)
+> ./test_api.sh idempotency      # Valida resiliência de retentativas (Cenário 2)
+> ```
+
+---
+
+## 💻 Frontend Web & Laboratório Interativo de Validação
+
+O ecossistema conta com uma interface moderna em **React 18** com **Tailwind CSS**, desenhada no padrão Canvas Dark Fintech:
+
+1. **Gestão de Carteiras & Operações:** Criação de carteiras digitais, depósitos primários com cálculo em centavos e transferências P2P atômicas com geração de chave de idempotência.
+2. **Lab de Double Spending (Cenário 1 PRD):** Disparo em lote de **10 requisições concorrentes** via `Promise.all` demonstrando em tempo real que apenas 2 são aprovadas e 8 são rejeitadas por saldo insuficiente, com balanço contábil rigorosamente zero.
+3. **Lab de Idempotência (Cenário 2 PRD):** Simulação de retentativas HTTP repetidas com a mesma chave, confirmando cache hit na mesma transação contábil.
+4. **Extrato & Auditoria Contábil:** Tabela paginada de lançamentos *append-only* (débitos/créditos) com conciliação contábil em tempo real.
 
 ---
 
@@ -153,6 +185,7 @@ A documentação interativa completa gerada pelo Swagger / OpenAPI 3 está acess
 
 | Método | Endpoint | Cabeçalhos | Descrição | Status de Retorno |
 |---|---|---|---|---|
+| `GET` | `/api/v1/wallets` | — | Lista todas as carteiras cadastradas | `200 OK` |
 | `POST` | `/api/v1/wallets` | `Content-Type: application/json` | Cria uma nova carteira digital | `201 Created`, `400`, `409` |
 | `GET` | `/api/v1/wallets/{id}` | — | Consulta dados e saldo da carteira | `200 OK`, `404` |
 | `POST` | `/api/v1/wallets/{id}/deposits` | `Content-Type: application/json` | Aporte primário de saldo (Cash-in) | `200 OK`, `400`, `404` |
@@ -221,32 +254,52 @@ O Mini Ledger está pronto para operação em clusters de nuvem e Kubernetes:
 
 ```
 mini-ledger/
+├── .agent/
+│   └── skills/
+│       └── java-spring-senior-dev/  # Skill com boas práticas de engenharia Java/Spring
 ├── assets/
 │   └── banner.png                   # Banner em estilo Canvas Dark
-├── src/
-│   ├── main/
-│   │   ├── java/com/miniledger/
-│   │   │   ├── MiniLedgerApplication.java
-│   │   │   ├── config/              # Configuração do OpenAPI / Swagger
-│   │   │   ├── controller/          # Endpoints REST e GlobalExceptionHandler (RFC 7807)
-│   │   │   ├── dto/                 # Records imutáveis com anotações @Schema
-│   │   │   ├── entity/              # Entidades JPA com métodos de negócio (sem Lombok)
-│   │   │   ├── exception/           # Exceções de negócio controladas
-│   │   │   ├── repository/          # Spring Data JPA com locks pessimistas (PESSIMISTIC_WRITE)
-│   │   │   └── service/             # Lógica transacional, ordenação de locks e partidas dobradas
-│   │   └── resources/
-│   │       ├── application.yml      # Configurações de banco, Actuator e Virtual Threads
-│   │       └── db/migration/        # Migrações Flyway (V1__init_schema.sql)
-│   └── test/
-│       ├── java/com/miniledger/
-│       │   ├── concurrency/         # Testes de estresse de double spending e idempotência
-│       │   ├── controller/          # Testes slice de controllers com MockMvc
-│       │   └── service/             # Testes unitários com Mockito cobrindo 100% dos use-cases
-│       └── resources/
-│           └── application.yml
-├── docker-compose.yml               # Orquestração do app, postgres e test runner
-├── Dockerfile                       # Multi-stage build (Maven Alpine + Temurin JRE Alpine)
-├── pom.xml                          # Dependências Maven (Java 25 / Spring Boot 4.1.2)
+├── backend/                         # Motor transacional em Java 25 & Spring Boot 4.1.2
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/miniledger/
+│   │   │   │   ├── MiniLedgerApplication.java
+│   │   │   │   ├── config/          # OpenAPI/Swagger e WebCorsConfig
+│   │   │   │   ├── controller/      # Endpoints REST e GlobalExceptionHandler (RFC 7807)
+│   │   │   │   ├── dto/             # Records imutáveis com anotações @Schema
+│   │   │   │   ├── entity/          # Entidades JPA com métodos de negócio (sem Lombok)
+│   │   │   │   ├── exception/       # Exceções de negócio controladas
+│   │   │   │   ├── repository/      # Spring Data JPA com locks pessimistas (PESSIMISTIC_WRITE)
+│   │   │   │   └── service/         # Lógica transacional, ordenação de locks e partidas dobradas
+│   │   │   └── resources/
+│   │   │       ├── application.yml  # Configurações de banco, Actuator e Virtual Threads
+│   │   │       └── db/migration/    # Migrações Flyway (V1__init_schema.sql, V2__seed_system_reserve.sql)
+│   │   └── test/
+│   │       ├── java/com/miniledger/
+│   │       │   ├── concurrency/     # Testes de estresse de double spending e idempotência
+│   │       │   ├── controller/      # Testes slice de controllers com MockMvc
+│   │       │   └── service/         # Testes unitários com Mockito cobrindo 100% dos use-cases
+│   │       └── resources/
+│   │           └── application.yml
+│   ├── pom.xml                      # Dependências Maven (Java 25 / Spring Boot 4.1.2)
+│   └── Dockerfile                   # Multi-stage build (Maven Alpine + Temurin JRE Alpine)
+├── frontend/                        # Interface Web em React 18 & Tailwind CSS
+│   ├── src/
+│   │   ├── components/              # Navbar, MetricCards, WalletList, Modais e Labs
+│   │   ├── services/                # Cliente de API e tratamento de erros
+│   │   ├── utils/                   # Formatadores de moeda (BRL), centavos e UUIDs
+│   │   ├── App.jsx                  # Dashboard e navegação principal
+│   │   └── main.jsx
+│   ├── nginx.conf                   # Servidor web e reverse proxy para backend
+│   ├── Dockerfile                   # Multi-stage build (Node 20 Alpine + Nginx Alpine)
+│   ├── package.json
+│   ├── tailwind.config.js
+│   └── vite.config.js
+├── docker-compose.yml               # Orquestração do postgres, app, frontend e test runner
+├── mini_ledger_prd.md               # Product Requirements Document
+├── scripts/
+│   └── test_e2e.sh                  # Suíte de testes automatizados e concorrência no terminal
+├── test_api.sh                      # Atalho executável para test_e2e.sh
 └── README.md
 ```
 

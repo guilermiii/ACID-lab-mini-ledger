@@ -20,7 +20,7 @@ services:
 
   app:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     container_name: mini-ledger-app
     depends_on:
@@ -37,20 +37,24 @@ services:
     networks:
       - mini-ledger-net
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mini-ledger-frontend
+    depends_on:
+      - app
+    ports:
+      - "3001:80"
+    networks:
+      - mini-ledger-net
+
   test:
     build:
-      context: .
+      context: ./backend
       target: builder
     container_name: mini-ledger-test-runner
     command: mvn test -o
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mini_ledger
-      SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: postgrespassword
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
     networks:
       - mini-ledger-net
 
