@@ -1,6 +1,6 @@
 <div align="center">
 
-![Mini Ledger Banner](assets/banner.png)
+![Mini Ledger Architecture](assets/architecture.svg)
 
 # 💳 Mini Ledger — Core Banking Transaction Engine
 
