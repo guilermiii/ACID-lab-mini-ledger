@@ -1,5 +1,5 @@
 # Estágio 1: Build da aplicação React
-FROM node:20-alpine AS build
+FROM --platform=$BUILDPLATFORM node:20-alpine AS build
 WORKDIR /app
 
 COPY package*.json ./
