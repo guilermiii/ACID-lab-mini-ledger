@@ -1,7 +1,7 @@
 # ==========================================
 # Estágio 1: Build da aplicação e cache de testes
 # ==========================================
-FROM maven:3.9-eclipse-temurin-25-alpine AS builder
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-25-alpine AS builder
 WORKDIR /build
 
 # Cache de dependências do Maven
