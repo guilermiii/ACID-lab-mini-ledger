@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mini-ledger-postgres
+    environment:
+      POSTGRES_DB: mini_ledger
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mini_ledger"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+    networks:
+      - mini-ledger-net
+
+  app:
+    image: devguina/mini-ledger-backend:latest 
+    container_name: mini-ledger-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mini_ledger
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgrespassword
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      PORT: 8080
+    ports:
+      - "8080:8080"
+    networks:
+      - mini-ledger-net
+
+  frontend:
+    image: devguina/mini-ledger-frontend:latest 
+    container_name: mini-ledger-frontend
+    depends_on:
+      - app
+    ports:
+      - "3001:80"
+    networks:
+      - mini-ledger-net
+
+  test:
+    build:
+      context: ./backend
+      target: builder
+    container_name: mini-ledger-test-runner
+    command: mvn test -o
+    networks:
+      - mini-ledger-net
+
+volumes:
+  postgres_data:
+
+networks:
+  mini-ledger-net:
+    driver: bridge
