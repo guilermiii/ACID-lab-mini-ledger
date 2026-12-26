@@ -35,60 +35,13 @@ O **Mini Ledger** foi desenhado para solucionar esses desafios no cerne do motor
 
 ## 🏗️ Arquitetura e Decisões de Engenharia
 
-O projeto adota uma arquitetura em camadas limpa, desacoplada e de fácil manutenção, ideal tanto para sistemas corporativos quanto para portfólio de engenharia de software de alto impacto:
+O projeto adota uma arquitetura em camadas limpa, desacoplada e de fácil manutenção, ideal tanto para sistemas corporativos quanto para portfólio de engenharia de software de alto impacto. O fluxo abaixo resume o caminho de uma transferência pelo motor ACID:
 
-```mermaid
-flowchart TD
-    subgraph Client_Layer ["Clientes, UI & Orquestração"]
-        WEB["Frontend React + Tailwind (Porta :3001)"]
-        HTTP["Cliente HTTP / App / Gateway"]
-        K8S["Kubernetes (Liveness & Readiness Probes)"]
-        PROM["Prometheus Server (/actuator/prometheus)"]
-    end
+<p align="center">
+  <img src="assets/fluxo-transferencia-acid.png" alt="Fluxo de uma transferência ACID: idempotência, lock ordenado, partidas dobradas e commit atômico" width="100%">
+</p>
 
-    subgraph Controller_Layer ["Camada REST Controller & DTOs (Porta :8080)"]
-        WC["WalletController (/api/v1/wallets)"]
-        TC["TransferController (/api/v1/transfers)"]
-        SW["Swagger UI (/swagger-ui.html)"]
-        GEH["GlobalExceptionHandler (RFC 7807 ProblemDetail)"]
-    end
-
-    subgraph Service_Layer ["Camada Service & Regras de Negócio"]
-        WS["WalletService"]
-        DS["DepositService (Cash-in via SYSTEM_RESERVE)"]
-        TS["TransferService (Lock Determinístico + Idempotência)"]
-        SS["StatementService (Extrato e Conciliação)"]
-    end
-
-    subgraph Persistence_Layer ["Camada de Persistência (PostgreSQL 16)"]
-        WR[("wallets (PESSIMISTIC_WRITE)")]
-        TR[("transactions")]
-        LER[("ledger_entries (Append-Only)")]
-        IR[("idempotency_keys")]
-    end
-
-    WEB -->|Reverse Proxy /api/| WC
-    WEB -->|Reverse Proxy /api/| TC
-    HTTP -->|Requests JSON| WC
-    HTTP -->|Header: Idempotency-Key| TC
-    K8S -->|Sondas de Saúde| WC
-    PROM -->|Scrape de Métricas| WC
-    
-    WC --> WS
-    WC --> DS
-    WC --> SS
-    TC --> TS
-
-    WS --> WR
-    DS --> WR
-    DS --> TR
-    DS --> LER
-
-    TS -->|1. Lock Ordenado| WR
-    TS -->|2. Registra Transação| TR
-    TS -->|3. Lança Débito e Crédito| LER
-    TS -->|4. Salva Cache Idempotente| IR
-```
+> Toda transferência percorre as 4 etapas **dentro de uma única transação** (`@Transactional`): qualquer falha em qualquer ponto desfaz tudo (*rollback*). O diagrama editável está em [`assets/fluxo-transferencia-acid.excalidraw`](assets/fluxo-transferencia-acid.excalidraw).
 
 ### 1. Prevenção de Deadlocks por Ordenação de Locks
 Quando duas threads tentam transferir valores mutuamente entre duas contas simultaneamente (ex: Conta A para Conta B e Conta B para Conta A), a aquisição desordenada de locks em bancos relacionais resulta em **Deadlock**.
